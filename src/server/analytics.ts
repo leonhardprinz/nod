@@ -203,6 +203,7 @@ export async function createAnalytics(options: {
     activity: z.infer<typeof systemActivity>;
     consent: ReturnType<typeof consent>;
     traceIds?: TraceIds;
+    trace: string;
   }>();
   let closed = false;
   function state(owner: string) {
@@ -284,7 +285,7 @@ export async function createAnalytics(options: {
     const child = generation || kind === '$ai_span';
     if ((kind === '$ai_span' || kind === '$ai_trace') && !runId) return;
     const traced = child || kind === '$ai_trace';
-    const trace = traced ? (runId ?? randomUUID()) : undefined;
+    const trace = traced ? (runId ?? system?.trace ?? randomUUID()) : undefined;
     const mirror =
       kind === 'model_used' ? '$ai_generation' : kind === 'tool_used' && runId ? '$ai_span' : null;
     try {
@@ -433,7 +434,13 @@ export async function createAnalytics(options: {
       if (runs.getStore() || systems.getStore() || !parsed.success) return operation();
       const run = (ids?: TraceIds) =>
         systems.run(
-          { owner, activity: parsed.data, consent: consent(owner), traceIds: safeTraceIds(ids) },
+          {
+            owner,
+            activity: parsed.data,
+            consent: consent(owner),
+            traceIds: safeTraceIds(ids),
+            trace: randomUUID(),
+          },
           operation,
         );
       return options.withTraceContext ? options.withTraceContext(run) : run();
