@@ -188,6 +188,15 @@ const turnResult = z.enum([
   'retried',
   'skipped',
 ]);
+const turnWaitingReason = z.enum(['question', 'approval', 'credentials']);
+const turnFailureReason = z.enum([
+  'spending_limit',
+  'preparation_limit',
+  'model',
+  'offline',
+  'connection_service',
+  'unknown',
+]);
 export const analyticsEvent = z.discriminatedUnion('event', [
   z
     .object({
@@ -365,17 +374,8 @@ export const analyticsEvent = z.discriminatedUnion('event', [
           queue_duration_ms: duration.optional(),
           schedule_default: z.enum(scheduleDefaultKeys).optional(),
           result: turnResult.optional(),
-          waiting_reason: z.enum(['question', 'approval', 'credentials']).optional(),
-          failure_reason: z
-            .enum([
-              'spending_limit',
-              'preparation_limit',
-              'model',
-              'offline',
-              'connection_service',
-              'unknown',
-            ])
-            .optional(),
+          waiting_reason: turnWaitingReason.optional(),
+          failure_reason: turnFailureReason.optional(),
           failure_class: z
             .enum([
               ...serviceFailureReason.exclude(['cancelled']).options,
@@ -401,6 +401,8 @@ export const analyticsEvent = z.discriminatedUnion('event', [
           $ai_is_error: z.boolean(),
           outcome: turnOutcome,
           result: turnResult.optional(),
+          waiting_reason: turnWaitingReason.optional(),
+          failure_reason: turnFailureReason.optional(),
         })
         .strict(),
     })
