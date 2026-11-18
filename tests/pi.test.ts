@@ -6267,7 +6267,7 @@ test('agent and curator traces share analytics IDs across parallel turns and sep
               },
             });
           },
-          ids,
+          { traceIds: ids },
         ),
       );
     }),

@@ -2606,7 +2606,7 @@ async function initializeApplication(
                     ?.catch(() => {});
                 }
               },
-              ids,
+              { traceIds: ids, session: sessionId },
             )
             .finally(() => {
               const due = () => proactivity.due();
