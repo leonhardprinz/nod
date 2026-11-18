@@ -76,6 +76,7 @@ import type { WorkConsumers } from './work-admission.ts';
 import {
   analyticsModel,
   snapshotAnalytics,
+  turnEvents,
   type AnalyticsEvent,
   type CaptureAnalytics,
 } from './analytics.ts';
@@ -3798,9 +3799,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         })
         .catch((error: unknown) => logFailure('turn_cancellation_failed', error));
     if (work)
-      dependencies.analytics?.({
-        event: 'turn_completed',
-        properties: {
+      for (const event of turnEvents({
           ...analyticsProperties,
           ...work,
           outcome,
@@ -3833,8 +3832,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                   : {}),
               }
             : {}),
-        },
-      });
+        })) dependencies.analytics?.(event);
     running.delete(turnId);
     runningFences.delete(turnId);
     streamedTurns.delete(turnId);

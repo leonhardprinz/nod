@@ -167,6 +167,27 @@ const turnProperties = z.object({
   model: analyticsModel.optional(),
   task_taxonomy_version: z.literal(1).optional(),
 });
+const turnOutcome = z.enum([
+  'succeeded',
+  'waiting_credentials',
+  'waiting_user',
+  'failed',
+  'cancelled',
+  'interrupted',
+  'retried',
+  'skipped',
+]);
+const turnResult = z.enum([
+  'reply',
+  'task_started',
+  'needs_owner',
+  'no_reply',
+  'failed',
+  'cancelled',
+  'interrupted',
+  'retried',
+  'skipped',
+]);
 export const analyticsEvent = z.discriminatedUnion('event', [
   z
     .object({
@@ -339,32 +360,11 @@ export const analyticsEvent = z.discriminatedUnion('event', [
       event: z.literal('turn_completed'),
       properties: turnProperties
         .extend({
-          outcome: z.enum([
-            'succeeded',
-            'waiting_credentials',
-            'waiting_user',
-            'failed',
-            'cancelled',
-            'interrupted',
-            'retried',
-            'skipped',
-          ]),
+          outcome: turnOutcome,
           duration_ms: duration,
           queue_duration_ms: duration.optional(),
           schedule_default: z.enum(scheduleDefaultKeys).optional(),
-          result: z
-            .enum([
-              'reply',
-              'task_started',
-              'needs_owner',
-              'no_reply',
-              'failed',
-              'cancelled',
-              'interrupted',
-              'retried',
-              'skipped',
-            ])
-            .optional(),
+          result: turnResult.optional(),
           waiting_reason: z.enum(['question', 'approval', 'credentials']).optional(),
           failure_reason: z
             .enum([
@@ -387,6 +387,20 @@ export const analyticsEvent = z.discriminatedUnion('event', [
             ])
             .optional(),
           provider_status: z.number().int().min(100).max(599).optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
+      event: z.literal('$ai_trace'),
+      properties: z
+        .object({
+          $ai_span_name: turnProperties.shape.source,
+          $ai_latency: seconds,
+          $ai_is_error: z.boolean(),
+          outcome: turnOutcome,
+          result: turnResult.optional(),
         })
         .strict(),
     })
@@ -681,6 +695,20 @@ export const analyticsEvent = z.discriminatedUnion('event', [
             path: ['failure_reason'],
           },
         ),
+    })
+    .strict(),
+  z
+    .object({
+      event: z.literal('$ai_span'),
+      properties: z
+        .object({
+          $ai_span_name: analyticsTool,
+          $ai_latency: seconds,
+          $ai_is_error: z.boolean(),
+          outcome: z.enum(['succeeded', 'failed', 'cancelled']),
+          subagent: z.boolean(),
+        })
+        .strict(),
     })
     .strict(),
   z
