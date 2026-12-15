@@ -2589,7 +2589,7 @@ async function initializeApplication(
             })(),
           }
         : {}),
-      observeTurn: (turnId, operation, sessionId) => {
+      observeTurn: (turnId, operation, sessionId, analyticsSession) => {
         const observe = (ids?: { thread_id: string; turn_id: string }) =>
           analytics
             .withRun(
@@ -2606,7 +2606,7 @@ async function initializeApplication(
                     ?.catch(() => {});
                 }
               },
-              { traceIds: ids, session: sessionId },
+              { traceIds: ids, session: analyticsSession },
             )
             .finally(() => {
               const due = () => proactivity.due();
