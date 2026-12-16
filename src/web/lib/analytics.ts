@@ -384,6 +384,16 @@ const eventProperties: Record<keyof AnalyticsEvents, Record<string, readonly unk
   },
 };
 
+const uiExceptionCodes = [
+  'window_error',
+  'unhandled_rejection',
+  ...eventProperties.ui_error.area.flatMap((area) =>
+    eventProperties.ui_error.action.map((action) => `${area}_${action}`),
+  ),
+];
+let exceptions: typeof import('../../shared/analytics-exception') | undefined;
+const sentExceptions = new Map<string, number>();
+
 const appOpenRoutes = new Set([
   '/',
   '/onboarding',
@@ -596,7 +606,24 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
       : null
     : undefined;
   if (survey === null) return null;
-  if (event.event !== '$pageview' && !allowed && !survey) return null;
+  const candidate =
+    event.event === '$exception'
+      ? {
+          $exception_list: event.properties.$exception_list,
+          $exception_fingerprint: event.properties.$exception_fingerprint,
+          $exception_level: event.properties.$exception_level,
+          ...(event.properties.error_code !== undefined
+            ? { error_code: event.properties.error_code }
+            : {}),
+          ...(event.properties.http_status !== undefined
+            ? { http_status: event.properties.http_status }
+            : {}),
+        }
+      : undefined;
+  const exception =
+    candidate && (exceptions?.validException(candidate, uiExceptionCodes) ? candidate : null);
+  if (exception === null) return null;
+  if (event.event !== '$pageview' && !allowed && !survey && !exception) return null;
   if (
     (event.event === 'answer_choices_viewed' ||
       event.event === 'answer_choices_selected' ||
@@ -623,7 +650,7 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
   );
   for (const [key, values] of Object.entries(allowed ?? {}))
     if (values.includes(event.properties[key])) properties[key] = event.properties[key];
-  Object.assign(properties, survey);
+  Object.assign(properties, survey, exception);
   const route = analyticsRoute(
     String(event.properties.route ?? lastPage ?? window.location.pathname),
   );
@@ -894,6 +921,46 @@ function captureEvent(
     feedbackActivity.record(event, properties);
     sendOrBuffer(event, properties as Record<string, unknown> | undefined);
   } catch {}
+}
+
+export function captureAnalyticsException(
+  source: AnalyticsEvents['ui_error'] | 'window_error' | 'unhandled_rejection',
+  error: unknown,
+) {
+  if (!configuration?.enabled) return;
+  const code = typeof source === 'string' ? source : `${source.area}_${source.action}`;
+  // Loaded on failure only, so it adds nothing to the startup download.
+  void import('../../shared/analytics-exception')
+    .then((module) => {
+      exceptions = module;
+      const properties = module.boundedException(error, code, `${window.location.origin}/`);
+      const inApp = properties.$exception_list.some((item) =>
+        item.stacktrace.frames.some((frame) => frame.in_app),
+      );
+      // A page-level error with no frame in Nod's code comes from an extension or the browser.
+      if (typeof source === 'string' && !inApp) return;
+      const key = properties.$exception_fingerprint;
+      const now = Date.now();
+      for (const [seen, at] of sentExceptions)
+        if (now - at >= 3_600_000) sentExceptions.delete(seen);
+      if (
+        now - (sentExceptions.get(key) ?? 0) < 600_000 ||
+        (!sentExceptions.has(key) && sentExceptions.size >= 30)
+      )
+        return;
+      sentExceptions.set(key, now);
+      sendOrBuffer('$exception', properties);
+    })
+    .catch(() => {});
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('error', (event) =>
+    captureAnalyticsException('window_error', event.error),
+  );
+  window.addEventListener('unhandledrejection', (event) =>
+    captureAnalyticsException('unhandled_rejection', event.reason),
+  );
 }
 
 function captureAppOpened(path: string) {

@@ -2,7 +2,7 @@ import { Component, Suspense, createRef, type ReactNode } from 'react';
 import { hideOpening } from '../lib/opening';
 import { useSession } from '../hooks/use-session';
 import { desktopRendererReady } from '../lib/desktop';
-import { captureAnalytics } from '../lib/analytics';
+import { captureAnalytics, captureAnalyticsException } from '../lib/analytics';
 import { recordFeedbackError } from '../lib/feedback-errors';
 import { FeedbackDialog } from './feedback-dialog';
 
@@ -20,6 +20,7 @@ class AppBoundary extends Component<
     recordFeedbackError('render', error);
     desktopRendererReady();
     captureAnalytics('ui_error', { area: 'application', action: 'render' });
+    captureAnalyticsException({ area: 'application', action: 'render' }, error);
   }
   render() {
     if (this.state.failed)

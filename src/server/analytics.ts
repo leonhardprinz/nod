@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { link, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ProductAnalytics } from '../ports/analytics.ts';
 import { posthogConfig, type AnalyticsConfiguration } from '../shared/analytics.ts';
+import { boundedException } from '../shared/analytics-exception.ts';
 import { apiKeyModelProviders } from '../shared/models.ts';
 import {
   legacyOnboardingChoiceProperties,
@@ -177,6 +179,13 @@ export function turnEvents(
   ];
 }
 
+const sourceRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+export const exceptionEvent = (code: string, error: unknown): AnalyticsEvent => ({
+  event: '$exception',
+  properties: boundedException(error, code, sourceRoot),
+});
+
 export async function createAnalytics(options: {
   provider?: ProductAnalytics;
   environment: AnalyticsConfiguration['environment'];
@@ -211,6 +220,7 @@ export async function createAnalytics(options: {
     trace: string;
   }>();
   const sessions = new Map<string, { id: string; last: number; version: number }>();
+  const exceptions = new Map<string, number>();
   let closed = false;
   function analyticsSession(owner: string, session: string) {
     const now = Date.now();
@@ -307,6 +317,17 @@ export async function createAnalytics(options: {
     const trace = traced ? (runId ?? system?.trace ?? randomUUID()) : undefined;
     if (traced && run?.session) run.session.last = Date.now();
     const session = run ? run.session?.id : runId ? undefined : null;
+    if (parsed.data.event === '$exception') {
+      const key = parsed.data.properties.$exception_fingerprint;
+      const now = Date.now();
+      for (const [seen, at] of exceptions) if (now - at >= 3_600_000) exceptions.delete(seen);
+      if (
+        now - (exceptions.get(key) ?? 0) < 600_000 ||
+        (!exceptions.has(key) && exceptions.size >= 30)
+      )
+        return;
+      exceptions.set(key, now);
+    }
     const mirror =
       kind === 'model_used' ? '$ai_generation' : kind === 'tool_used' && runId ? '$ai_span' : null;
     try {

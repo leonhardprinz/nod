@@ -71,7 +71,11 @@ import type { ModelSelection } from '../../shared/models';
 import { desktopSettingsAvailable } from '../lib/desktop';
 import { usePageData } from '../hooks/use-page-data';
 import { api, apiResponse, ApiError, errorMessage, post, responseError } from '../lib/api';
-import { analyticsForCurrentSession, captureAnalytics } from '../lib/analytics';
+import {
+  analyticsForCurrentSession,
+  captureAnalytics,
+  captureAnalyticsException,
+} from '../lib/analytics';
 import {
   collapseScreenshotMessages,
   mergeMessages,
@@ -2194,6 +2198,7 @@ export function Chat({
         : errorMessage(cause);
       if (!silentError) setError(failure);
       captureAnalytics('ui_error', { area: 'chat', action: 'send' });
+      captureAnalyticsException({ area: 'chat', action: 'send' }, cause);
       return {
         sent: false,
         restoreText: !privateVerification || !explicitVerification,
@@ -3088,6 +3093,7 @@ export function Chat({
     } catch (cause) {
       if (threadRef.current === stoppedThread) setError(errorMessage(cause));
       captureAnalytics('ui_error', { area: 'chat', action: 'stop' });
+      captureAnalyticsException({ area: 'chat', action: 'stop' }, cause);
     } finally {
       if (threadRef.current === stoppedThread) setStopping(false);
     }
