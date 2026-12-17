@@ -929,7 +929,7 @@ export async function createApplication(
     failure: FailureLogSink;
   } = {
     failure: (event, error, context) => {
-      diagnostics.exception?.(event, error);
+      if (error !== undefined && error !== null) diagnostics.exception?.(event, error);
       return diagnostics.failures?.record('failure', { event, error, context }, context);
     },
   };

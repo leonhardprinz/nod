@@ -30,7 +30,11 @@ import { createLedger } from '../src/server/ledger.ts';
 import { ContextLimitError, type AgentEvent } from '../src/ports/agent.ts';
 import { fakeExecution, fakeWorkspace } from './runtime-fixtures.ts';
 import type { ProductAnalytics } from '../src/ports/analytics.ts';
-import type { ExceptionProperties } from '../src/shared/analytics-exception.ts';
+import {
+  boundedException,
+  exceptionLevels,
+  type ExceptionProperties,
+} from '../src/shared/analytics-exception.ts';
 import {
   profileJobs,
   profileRoles,
@@ -274,21 +278,23 @@ failure.stack=['TypeError: '+failure.message,'    at Workspace (https://private-
 captureAnalyticsException({area:'application',action:'render'},failure);
 for(let tries=0;tries<200&&sent.at(-1)?.data[0].event!=='$exception';tries++)await new Promise(resolve=>setTimeout(resolve,10));
 const exception=sent.at(-1).data[0].properties.$exception_list?.[0];
-check('EX-bounded',sent.at(-1).data[0].event==='$exception'&&exception.type==='TypeError'&&exception.value==='application_render'&&JSON.stringify(exception.stacktrace.frames.map(frame=>frame.filename))==='["assets/index-a1b2.js"]');
+check('EX-bounded',sent.at(-1).data[0].event==='$exception'&&sent.at(-1).data[0].properties.$ip==='0.0.0.0'&&exception.type==='TypeError'&&exception.value==='application_render'&&JSON.stringify(exception.stacktrace.frames.map(frame=>frame.filename))==='["assets/index-a1b2.js"]');
 check('EX-forged',client.options.before_send({event:'$exception',properties:{...sent.at(-1).data[0].properties,$exception_list:[{...exception,value:failure.message}]}})===null);
 const exceptionsSent=sent.length;
 captureAnalyticsException({area:'application',action:'render'},failure);
 const foreign=new Error('PRIVATE_SCREEN_CANARY');
 foreign.stack=['Error: PRIVATE_SCREEN_CANARY','    at inject (chrome-extension://abcdefghijklmnop/content.js:1:2)'].join('\n');
 captureAnalyticsException('window_error',foreign);
+captureAnalyticsException({area:'chat',action:'send'},undefined);
+captureAnalyticsException({area:'chat',action:'stop'},null);
 await new Promise(resolve=>setTimeout(resolve,50));
 check('EX-limited',sent.length===exceptionsSent);
-const rejected=Object.assign(new TypeError('PRIVATE_SCREEN_CANARY'),{code:'ERR_NETWORK',status:503,cause:failure});
+const rejected=Object.assign(new TypeError('PRIVATE_SCREEN_CANARY'),{code:'ECONNREFUSED',status:503,cause:failure});
 rejected.stack=['TypeError: PRIVATE_SCREEN_CANARY','    at send (https://private-host.example.test/assets/chat-c3d4.js:9:1)'].join('\n');
 captureAnalyticsException('unhandled_rejection',rejected);
 for(let tries=0;tries<200&&sent.length===exceptionsSent;tries++)await new Promise(resolve=>setTimeout(resolve,10));
 const rejection=sent.at(-1).data[0].properties;
-check('EX-detail',rejection.$exception_list.length===2&&rejection.$exception_list[0].value==='unhandled_rejection'&&rejection.error_code==='ERR_NETWORK'&&rejection.http_status===503&&rejection.$exception_level==='error'&&!JSON.stringify(rejection).includes('CANARY'));
+check('EX-detail',rejection.$exception_list.length===2&&rejection.$exception_list[0].value==='unhandled_rejection'&&rejection.error_code==='ECONNREFUSED'&&rejection.http_status===503&&rejection.$exception_level==='error'&&!JSON.stringify(rejection).includes('CANARY'));
 const staleCapture=analyticsForCurrentSession();
 const queued=client.options.before_send({event:'settings_viewed',properties:{tab:'memory'}});
 configureAnalytics(undefined);
@@ -1959,8 +1965,20 @@ test('exceptions leave as an allowed class, a fixed code and bundle frames only'
     );
     assert.deepEqual(
       [captured[3].properties.error_code, captured[3].properties.http_status],
-      [undefined, undefined],
+      ['other', undefined],
     );
+    assert.deepEqual(
+      captured.map((event) => event.properties.$ip),
+      ['0.0.0.0', '0.0.0.0', '0.0.0.0', '0.0.0.0'],
+    );
+    const built = (file: string, name: string) => {
+      const failure = new TypeError(error.message);
+      failure.stack = `TypeError: ${error.message}\n    at ${name} (https://app.example.test/assets/${file}:1:2)`;
+      return boundedException(failure, 'chat_send', 'https://app.example.test/')
+        .$exception_fingerprint;
+    };
+    assert.equal(built('chat-AbCd1234.js', 'a'), built('chat-Zy_w-987.js', 'b'));
+    assert.notEqual(built('chat-AbCd1234.js', 'a'), built('settings-AbCd1234.js', 'a'));
     const sent = JSON.stringify(captured);
     for (const value of [root, 'jane.doe', 'private.example.test', 'notes', 'canary'])
       assert.equal(sent.includes(value), false, value);
@@ -1994,4 +2012,35 @@ test('every logged failure has a fixed name that can leave as an exception code'
   assert.ok(names.length > 100);
   for (const name of names) assert.match(name, /^'[a-z][a-z0-9_]{2,63}'$/, name);
   for (const name of names) assert.match(name.slice(1, -1), exceptionCode);
+});
+
+test('every error class in the source has an exception level', async () => {
+  const folder = fileURLToPath(new URL('../src/', import.meta.url));
+  const parents = new Map<string, string>();
+  for (const file of await readdir(folder, { recursive: true })) {
+    if (!/\.(?:tsx?|mjs)$/.test(file)) continue;
+    const source = await readFile(join(folder, file), 'utf8');
+    for (const match of source.matchAll(/\bclass (\w+) extends (\w+)/g))
+      parents.set(match[1], match[2]);
+  }
+  const failure = (name: string): boolean =>
+    name === 'Error' || (parents.has(name) && failure(parents.get(name)!));
+  const classes = [...parents.keys()].filter(failure);
+  assert.ok(classes.length > 40);
+  for (const name of classes) assert.ok(Object.hasOwn(exceptionLevels, name), name);
+  const standard = [
+    'Error',
+    'AggregateError',
+    'EvalError',
+    'RangeError',
+    'ReferenceError',
+    'SyntaxError',
+    'TypeError',
+    'URIError',
+    'DOMException',
+    'AbortError',
+    'TimeoutError',
+  ];
+  for (const name of Object.keys(exceptionLevels))
+    assert.ok(standard.includes(name) || classes.includes(name), name);
 });

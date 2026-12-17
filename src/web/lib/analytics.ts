@@ -670,6 +670,7 @@ function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
       $host: analyticsHost,
       $process_person_profile: false,
       $geoip_disable: true,
+      ...(exception ? { $ip: '0.0.0.0' } : {}),
       delivery: 'sdk',
     },
   };
@@ -927,9 +928,8 @@ export function captureAnalyticsException(
   source: AnalyticsEvents['ui_error'] | 'window_error' | 'unhandled_rejection',
   error: unknown,
 ) {
-  if (!configuration?.enabled) return;
+  if (!configuration?.enabled || error === undefined || error === null) return;
   const code = typeof source === 'string' ? source : `${source.area}_${source.action}`;
-  // Loaded on failure only, so it adds nothing to the startup download.
   void import('../../shared/analytics-exception')
     .then((module) => {
       exceptions = module;
@@ -937,7 +937,6 @@ export function captureAnalyticsException(
       const inApp = properties.$exception_list.some((item) =>
         item.stacktrace.frames.some((frame) => frame.in_app),
       );
-      // A page-level error with no frame in Nod's code comes from an extension or the browser.
       if (typeof source === 'string' && !inApp) return;
       const key = properties.$exception_fingerprint;
       const now = Date.now();

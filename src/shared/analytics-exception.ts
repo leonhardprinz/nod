@@ -1,7 +1,74 @@
-const types =
-  'Error AggregateError EvalError RangeError ReferenceError SyntaxError TypeError URIError DOMException AbortError TimeoutError AnthropicBadRequest ApiError BrowserActionError BrowserConnectionError BrowserLockedError ChannelMediaFailure ChannelSetupFailure ConnectionError ContextLimitError DaemonCommandError DaemonTransportError DiscoveredConnectionError DiscoveredSignInRequired ElevenLabsConnectionError IntegrationCatalogAccessDenied IntegrationCatalogFailure IntegrationConnectionError IntegrationError IntegrationInboxCursorExpired IntegrationInboxTransientError IntegrationPermissionError MessagingAttachmentError MessagingConnectionError ModelAuthError ModelRequestError ModelServiceError ModelWorkspaceSelectionError ObjectStoreConflict ObservationCursorExpired PasswordManagerError PaymentError RuntimeTimeLimitError SpeechProviderError SpeechSetupError TokenRejected TranscriptionLengthError VaultError VaultUseError WhatsAppUploadError WorkspaceCommandError'.split(
+import { browserErrorCodes } from './browser-errors.ts';
+
+export const exceptionLevels: Record<string, 'error' | 'warning'> = {
+  Error: 'error',
+  AggregateError: 'error',
+  EvalError: 'error',
+  RangeError: 'error',
+  ReferenceError: 'error',
+  SyntaxError: 'error',
+  TypeError: 'error',
+  URIError: 'error',
+  DOMException: 'error',
+  AbortError: 'warning',
+  TimeoutError: 'warning',
+  AnthropicBadRequest: 'warning',
+  ApiError: 'warning',
+  BrowserActionError: 'warning',
+  BrowserLockedError: 'warning',
+  ChannelMediaFailure: 'warning',
+  ChannelSetupFailure: 'warning',
+  ConnectionError: 'warning',
+  ContextLimitError: 'warning',
+  DaemonCommandError: 'warning',
+  DaemonTransportError: 'warning',
+  DiscoveredConnectionError: 'warning',
+  DiscoveredSignInRequired: 'warning',
+  ElevenLabsConnectionError: 'warning',
+  IntegrationCatalogAccessDenied: 'warning',
+  IntegrationCatalogFailure: 'warning',
+  IntegrationConnectionError: 'warning',
+  IntegrationError: 'warning',
+  IntegrationInboxCursorExpired: 'warning',
+  IntegrationInboxTransientError: 'warning',
+  IntegrationPermissionError: 'warning',
+  InvalidToolCallsError: 'warning',
+  MessageRejectedError: 'warning',
+  MessagingAttachmentError: 'warning',
+  MessagingConnectionError: 'warning',
+  ModelAuthError: 'warning',
+  ModelCatalogError: 'warning',
+  ModelRequestError: 'warning',
+  ModelServiceError: 'warning',
+  ModelWorkspaceSelectionError: 'warning',
+  ObjectStoreConflict: 'warning',
+  ObservationCursorExpired: 'warning',
+  OutputLimitError: 'warning',
+  PaymentError: 'warning',
+  PreparationLimitError: 'warning',
+  RuntimeOutputLimitError: 'warning',
+  RuntimeTimeLimitError: 'warning',
+  SavedStatusError: 'warning',
+  ScheduledAppReadError: 'warning',
+  SpeechLanguageError: 'warning',
+  SpeechProviderError: 'warning',
+  SpeechSetupError: 'warning',
+  StartupFeedbackError: 'warning',
+  TokenRejected: 'warning',
+  ToolFailureError: 'warning',
+  TranscriptionLengthError: 'warning',
+  VaultError: 'warning',
+  VaultUseError: 'warning',
+  WhatsAppUploadError: 'warning',
+  WorkspaceCommandError: 'warning',
+};
+
+const errorCodes = new Set<string>([
+  ...browserErrorCodes,
+  ...'E2BIG EACCES EADDRGETNETWORKPARAMS EADDRINUSE EADDRNOTAVAIL EAFNOSUPPORT EAGAIN EAI_ADDRFAMILY EAI_AGAIN EAI_BADFLAGS EAI_BADHINTS EAI_CANCELED EAI_FAIL EAI_FAMILY EAI_MEMORY EAI_NODATA EAI_NONAME EAI_OVERFLOW EAI_PROTOCOL EAI_SERVICE EAI_SOCKTYPE EALREADY EBADF EBADFAMILY EBADFLAGS EBADHINTS EBADNAME EBADQUERY EBADRESP EBADSTR EBUSY ECANCELED ECANCELLED ECHARSET ECONNABORTED ECONNREFUSED ECONNRESET EDESTADDRREQ EDESTRUCTION EEXIST EFAULT EFBIG EFILE EFORMERR EFTYPE EHOSTDOWN EHOSTUNREACH EILSEQ EINTR EINVAL EIO EISCONN EISDIR ELOADIPHLPAPI ELOOP EMFILE EMLINK EMSGSIZE ENAMETOOLONG ENETDOWN ENETUNREACH ENFILE ENOBUFS ENODATA ENODEV ENOENT ENOEXEC ENOMEM ENONAME ENONET ENOPROTOOPT ENOSPC ENOSYS ENOTCONN ENOTDIR ENOTEMPTY ENOTFOUND ENOTIMP ENOTINITIALIZED ENOTSOCK ENOTSUP ENOTTY ENXIO EOF EOVERFLOW EPERM EPIPE EPROTO EPROTONOSUPPORT EPROTOTYPE ERANGE EREFUSED EREMOTEIO EROFS ESERVFAIL ESHUTDOWN ESOCKTNOSUPPORT ESPIPE ESRCH ETIMEDOUT ETIMEOUT ETXTBSY EUNATCH EXDEV UNKNOWN ABORT_ERR ERR_ASSERTION ERR_BUFFER_TOO_LARGE ERR_CHILD_PROCESS_STDIO_MAXBUFFER ERR_HTTP_HEADERS_SENT ERR_INVALID_ARG_TYPE ERR_INVALID_ARG_VALUE ERR_INVALID_RETURN_VALUE ERR_INVALID_STATE ERR_INVALID_URL ERR_IPC_CHANNEL_CLOSED ERR_METHOD_NOT_IMPLEMENTED ERR_MODULE_NOT_FOUND ERR_OPERATION_FAILED ERR_OUT_OF_RANGE ERR_SERVER_NOT_RUNNING ERR_SOCKET_CLOSED ERR_SOCKET_CONNECTION_TIMEOUT ERR_STREAM_DESTROYED ERR_STREAM_PREMATURE_CLOSE ERR_STREAM_WRITE_AFTER_END ERR_TLS_CERT_ALTNAME_INVALID ERR_UNHANDLED_ERROR ERR_USE_AFTER_CLOSE ERR_WORKER_OUT_OF_MEMORY CERT_HAS_EXPIRED CERT_NOT_YET_VALID DEPTH_ZERO_SELF_SIGNED_CERT SELF_SIGNED_CERT_IN_CHAIN UNABLE_TO_GET_ISSUER_CERT_LOCALLY UNABLE_TO_VERIFY_LEAF_SIGNATURE UND_ERR_ABORTED UND_ERR_BODY_TIMEOUT UND_ERR_CLOSED UND_ERR_CONNECT_TIMEOUT UND_ERR_DESTROYED UND_ERR_HEADERS_OVERFLOW UND_ERR_HEADERS_TIMEOUT UND_ERR_REQ_CONTENT_LENGTH_MISMATCH UND_ERR_RES_CONTENT_LENGTH_MISMATCH UND_ERR_RESPONSE_STATUS_CODE UND_ERR_SOCKET access_denied authorization_pending expired_token invalid_client invalid_grant invalid_request invalid_scope server_error slow_down temporarily_unavailable unauthorized_client unsupported_grant_type 08000 08001 08003 08004 08006 08P01 22001 22003 22P02 23502 23503 23505 23514 25P02 28000 28P01 3D000 40001 40P01 42501 42601 42703 42P01 53100 53200 53300 54000 55P03 57014 57P01 57P02 57P03 58030 XX000 XX001 XX002'.split(
     ' ',
-  );
+  ),
+]);
 
 const functionPattern = /^[\w$.<>#]{1,80}$/;
 const filePattern =
@@ -33,8 +100,6 @@ export type ExceptionProperties = {
   http_status?: number;
 };
 
-const builtIn = types.slice(0, 9);
-const codePattern = /^(?:[A-Za-z][A-Za-z0-9_]{2,39}|[0-9A-Z]{5})$/;
 const status = (value: unknown) =>
   Number.isInteger(value) && Number(value) >= 100 && Number(value) <= 599;
 
@@ -84,7 +149,7 @@ function validItem(value: unknown, codes: readonly string[] | RegExp) {
     mechanism &&
     stacktrace &&
     typeof item.type === 'string' &&
-    types.includes(item.type) &&
+    Object.hasOwn(exceptionLevels, item.type) &&
     typeof item.value === 'string' &&
     (Array.isArray(codes) ? codes.includes(item.value) : (codes as RegExp).test(item.value)) &&
     mechanism.handled === true &&
@@ -96,7 +161,6 @@ function validItem(value: unknown, codes: readonly string[] | RegExp) {
   );
 }
 
-// No zod here: the app loads this file only when a failure happens.
 export function validException(
   value: unknown,
   codes: readonly string[] | RegExp,
@@ -117,7 +181,8 @@ export function validException(
     /^[0-9a-f]{16}$/.test(properties.$exception_fingerprint) &&
     (properties.$exception_level === 'error' || properties.$exception_level === 'warning') &&
     (properties.error_code === undefined ||
-      (typeof properties.error_code === 'string' && codePattern.test(properties.error_code))) &&
+      properties.error_code === 'other' ||
+      (typeof properties.error_code === 'string' && errorCodes.has(properties.error_code))) &&
     (properties.http_status === undefined || status(properties.http_status)),
   );
 }
@@ -186,8 +251,9 @@ function describe(error: unknown, root: string) {
   try {
     const { name, constructor, stack } = (error ?? {}) as Partial<Error>;
     type =
-      [name, constructor?.name].find((value) => value !== 'Error' && types.includes(value!)) ??
-      type;
+      [name, constructor?.name].find(
+        (value) => value !== 'Error' && Object.hasOwn(exceptionLevels, value!),
+      ) ?? type;
     frames = stackFrames(stack, root);
   } catch {}
   return { type, frames };
@@ -200,8 +266,8 @@ export function boundedException(error: unknown, code: string, root: string): Ex
     const source = (error ?? {}) as Record<string, unknown>;
     const http = [source.status, source.statusCode].find(status);
     detail = {
-      ...(typeof source.code === 'string' && codePattern.test(source.code)
-        ? { error_code: source.code }
+      ...(typeof source.code === 'string'
+        ? { error_code: errorCodes.has(source.code) ? source.code : 'other' }
         : {}),
       ...(http !== undefined ? { http_status: Number(http) } : {}),
     };
@@ -225,11 +291,16 @@ export function boundedException(error: unknown, code: string, root: string): Ex
       [
         ...chain.map((item) => item.type),
         code,
-        ...top.map((item) => `${item.filename}:${item.function}`),
+        ...top.map((item) =>
+          item.resolved
+            ? `${item.filename}:${item.function}`
+            : item.filename.replace(/-[\w-]{8}(?=\.\w+$)/, ''),
+        ),
       ].join('\n'),
     ),
-    // Nod's own error classes are failures it planned for.
-    $exception_level: chain.every((item) => builtIn.includes(item.type)) ? 'error' : 'warning',
+    $exception_level: chain.some((item) => exceptionLevels[item.type] === 'warning')
+      ? 'warning'
+      : 'error',
     ...detail,
   };
 }

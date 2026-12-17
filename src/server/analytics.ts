@@ -357,6 +357,7 @@ export async function createAnalytics(options: {
                   : {})),
             ...('properties' in parsed.data ? parsed.data.properties : {}),
             ...(mirror ? { mirrored_as: mirror } : {}),
+            ...(parsed.data.event === '$exception' ? { $ip: '0.0.0.0' } : {}),
             ...(traced ? { $ai_trace_id: trace } : {}),
             ...(traced && session !== undefined ? { $ai_session_id: session } : {}),
             ...(child ? { $ai_span_id: randomUUID(), $ai_parent_id: trace } : {}),
